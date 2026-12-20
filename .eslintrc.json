@@ -14,7 +14,7 @@
     "no-plusplus": ["error", { "allowForLoopAfterthoughts": true }],
     "@typescript-eslint/no-shadow": "off"
    },
-  "ignorePatterns": ["/dist/*", "/example/*", "/tsup.config.ts", "/vitest.config.ts", "/src/__tests__/*"],
+  "ignorePatterns": ["/dist/*", "/example/*", "/tsup.config.ts", "/vitest.config.ts", "/scripts/*", "/src/__tests__/*"],
   "env": {
     "browser": true
   }

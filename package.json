@@ -23,6 +23,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:types": "tsc --noEmit --strict --target ES2020 --jsx react --module esnext --moduleResolution bundler --skipLibCheck src/__tests__/types.test-d.ts",
+    "test:pkg": "node scripts/smoke-test-pkg.mjs",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
     "lint:fix": "npm run lint -- --fix",
     "prepublishOnly": "npm run build",
