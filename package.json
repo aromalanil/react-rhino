@@ -20,6 +20,9 @@
   },
   "scripts": {
     "build": "tsup",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:types": "tsc --noEmit --strict --target ES2020 --jsx react --module esnext --moduleResolution bundler --skipLibCheck src/__tests__/types.test-d.ts",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
     "lint:fix": "npm run lint -- --fix",
     "prepublishOnly": "npm run build",
@@ -50,6 +53,7 @@
     "react": "^18.0.0 || ^19.0.0"
   },
   "devDependencies": {
+    "@testing-library/react": "^16.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@typescript-eslint/eslint-plugin": "^4.15.2",
@@ -63,12 +67,14 @@
     "eslint-plugin-react": "^7.26.1",
     "eslint-plugin-react-hooks": "^4.2.0",
     "husky": "^7.0.2",
+    "jsdom": "^26.0.0",
     "lint-staged": "^15.0.0",
     "prettier": "^2.2.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "tsup": "^8.0.0",
-    "typescript": "^5.0.0"
+    "typescript": "^5.0.0",
+    "vitest": "^3.0.0"
   },
   "lint-staged": {
     "src/**/*.{tsx,ts,js,jsx}": [
