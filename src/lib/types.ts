@@ -1,7 +1,7 @@
 import * as React from 'react';
-import { ProviderProps } from './RhinoProvider';
+import { RhinoProviderProps } from './RhinoProvider';
 
-export interface RhinoStore<TStore> {
+export interface RhinoStore<TStore extends Record<string, any>> {
   /**
    * The root Provider component for your React Rhino store.
    * Wrap your application or component tree with this Provider to enable global state access.
@@ -13,7 +13,7 @@ export interface RhinoStore<TStore> {
    * </RhinoProvider>
    * ```
    */
-  RhinoProvider: React.FC<ProviderProps>;
+  RhinoProvider: React.FC<RhinoProviderProps>;
   /**
    * React Rhino hook which returns the stateful value corresponding to the given key and a function to update it.
    * This is identical to React's useState hook.

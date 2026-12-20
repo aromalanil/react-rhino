@@ -3,7 +3,7 @@ import { createContext, useContext, useRef } from 'react';
 
 import { Store } from './Store';
 
-export interface ProviderProps {
+export interface RhinoProviderProps {
   children: React.ReactNode;
 }
 
@@ -12,14 +12,16 @@ export default function createRhinoProvider<TStore extends Record<string, any>>(
 ) {
   const RhinoContext = createContext<Store<TStore> | null>(null);
 
-  const Provider: React.FC<ProviderProps> = ({ children }) => {
-    const storeRef = useRef<Store<TStore>>();
+  const Provider: React.FC<RhinoProviderProps> = ({ children }) => {
+    const storeRef = useRef<Store<TStore> | null>(null);
     if (!storeRef.current) {
       storeRef.current = new Store(initialState);
     }
 
     return <RhinoContext.Provider value={storeRef.current}>{children}</RhinoContext.Provider>;
   };
+
+  Provider.displayName = 'RhinoProvider';
 
   const useRhinoContext = () => {
     const context = useContext(RhinoContext);
