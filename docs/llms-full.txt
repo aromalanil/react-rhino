@@ -2,7 +2,15 @@
 
 > A lightweight, deeply type-safe React global state manager with zero dependencies. Blazingly fast.
 
-React Rhino provides a minimal, event-driven architecture using `useSyncExternalStore` for predictable and efficient global state management.
+React Rhino (v3, **753 bytes** minzipped ESM; `1.06 KB` gzipped unminified) provides a minimal, event-driven architecture using `useSyncExternalStore` for predictable and efficient global state management.
+
+## Compatibility & Packaging
+- **React**: Supports React 18 and 19 (`"react": "^18.0.0 || ^19.0.0"`).
+- **Zero runtime dependencies**: React is the only peer dependency.
+- **Module formats**: Dual ESM/CJS built with `tsup` (`dist/index.js`, `dist/index.cjs`, `dist/index.d.ts`, `dist/index.d.cts`) with sourcemaps and `"sideEffects": false` for tree-shaking.
+- **Migration & Legacy Docs**:
+  - v2 to v3 migration guide: https://github.com/aromalanil/react-rhino/blob/master/MIGRATION_V3.md
+  - v2 documentation: https://github.com/aromalanil/react-rhino/blob/master/README-v2.md
 
 ## Installation
 ```bash
@@ -17,10 +25,11 @@ import createRhinoStore from 'react-rhino';
 
 const store = {
   darkMode: true,
-  count: 0
+  count: 0,
 };
 
-export const { RhinoProvider, useRhinoState, useRhinoValue, useSetRhinoState } = createRhinoStore(store);
+export const { RhinoProvider, useRhinoState, useRhinoValue, useSetRhinoState } =
+  createRhinoStore(store);
 ```
 
 ### 2. Wrap Application
@@ -43,7 +52,7 @@ import { useRhinoState, useRhinoValue, useSetRhinoState } from './store';
 
 function Counter() {
   const [count, setCount] = useRhinoState('count');
-  return <button onClick={() => setCount(prev => prev + 1)}>Count: {count}</button>;
+  return <button onClick={() => setCount((prev) => prev + 1)}>Count: {count}</button>;
 }
 
 function ThemeToggle() {
@@ -53,16 +62,37 @@ function ThemeToggle() {
 }
 ```
 
+## Next.js App Router
+Add `'use client'` at the top of your `store.ts` file because `createRhinoStore()` calls `createContext` at module top level:
+
+```tsx
+'use client';
+
+import createRhinoStore from 'react-rhino';
+
+export const { RhinoProvider, useRhinoState, useRhinoValue, useSetRhinoState } = createRhinoStore({
+  darkMode: true,
+  count: 0,
+});
+```
+
 ## API Reference
 
 ### `createRhinoStore(initialState)`
 Creates a store and returns the `RhinoProvider` and hooks tailored to the provided state object.
-- **`initialState`**: A plain object representing the initial global state.
+- **`initialState`**: A strict plain object representing the initial global state. Validation uses `Object.getPrototypeOf`, so class instances, `Date`, `Map`, `Set`, arrays, and primitives are rejected and throw an error.
 
-Returns:
-- **`RhinoProvider`**: Context provider to wrap your application.
+Returns (`RhinoStore<TStore>`):
+- **`RhinoProvider`**: Context provider to wrap your application (`displayName` is set to `'RhinoProvider'` for React DevTools).
 - **`useRhinoState(key)`**: Hook similar to `useState`, returns `[value, setValue]`.
 - **`useRhinoValue(key)`**: Hook returning only the current value.
-- **`useSetRhinoState(key)`**: Hook returning only the setter function.
+- **`useSetRhinoState(key)`**: Hook returning only the setter function. Components using only `useSetRhinoState` do not re-render when state changes.
 
 All returned hooks provide strict type inference based on the `initialState` object.
+
+### Exported TypeScript Types
+```tsx
+import createRhinoStore, { type RhinoStore, type RhinoProviderProps } from 'react-rhino';
+```
+- **`RhinoStore<TStore>`**: Interface describing the object returned by `createRhinoStore`.
+- **`RhinoProviderProps`**: Props interface for `RhinoProvider` (`{ children: React.ReactNode }`).

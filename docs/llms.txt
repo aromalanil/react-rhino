@@ -2,10 +2,15 @@
 
 > A lightweight, deeply type-safe React global state manager with zero dependencies. Blazingly fast.
 
-React Rhino provides a minimal, event-driven architecture using `useSyncExternalStore` for predictable and efficient global state management.
+React Rhino (v3, **753 bytes** minzipped ESM; `1.06 KB` gzipped unminified) provides a minimal, event-driven architecture using `useSyncExternalStore` for predictable and efficient global state management.
 
-- Use `createRhinoStore(initialState)` to generate your store's context provider and hooks.
-- Hooks automatically infer types from the initial state object.
+- Supports **React 18 & 19** (`"react": "^18.0.0 || ^19.0.0"`).
+- Ships dual **ESM/CJS** bundles via `tsup` with TypeScript declarations (`.d.ts` / `.d.cts`), sourcemaps, and `"sideEffects": false`.
+- Use `createRhinoStore(initialState)` to generate a store's `RhinoProvider` (`displayName = 'RhinoProvider'`) and strongly typed hooks.
+- `initialState` must be a strict plain object (rejects class instances, `Date`, `Map`, `Set`, arrays, and primitives).
+- Exports TypeScript types `RhinoStore` and `RhinoProviderProps`.
+- Next.js App Router: add `'use client'` at the top of your `store.ts` file because `createRhinoStore()` calls `createContext` at module top level.
 - Components only re-render if the specifically subscribed state key changes.
+- Upgrading from v2? See https://github.com/aromalanil/react-rhino/blob/master/MIGRATION_V3.md (legacy docs: https://github.com/aromalanil/react-rhino/blob/master/README-v2.md).
 
 See `llms-full.txt` for detailed usage examples and complete API reference.
