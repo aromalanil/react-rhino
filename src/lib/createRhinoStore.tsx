@@ -4,6 +4,17 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { RhinoStore } from './types';
 import createRhinoProvider from './RhinoProvider';
 
+function isPlainObject(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  if (Object.prototype.toString.call(value) !== '[object Object]') {
+    return false;
+  }
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
 /**
  * React Rhino function which creates a store and returns the Provider and hooks to access and update the state.
  *
@@ -19,7 +30,7 @@ import createRhinoProvider from './RhinoProvider';
 export default function createRhinoStore<TStore extends Record<string, any>>(
   initialState: TStore,
 ): RhinoStore<TStore> {
-  if (Object.prototype.toString.call(initialState) !== '[object Object]') {
+  if (!isPlainObject(initialState)) {
     throw new Error('react-rhino: initialState must be a plain object');
   }
 
