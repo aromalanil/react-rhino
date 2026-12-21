@@ -19,12 +19,7 @@ const dctsPath = path.join(distDir, 'index.d.cts');
 
 const require = createRequire(import.meta.url);
 
-const EXPECTED_STORE_KEYS = [
-  'RhinoProvider',
-  'useRhinoState',
-  'useRhinoValue',
-  'useSetRhinoState',
-];
+const EXPECTED_STORE_KEYS = ['RhinoProvider', 'useRhinoState', 'useRhinoValue', 'useSetRhinoState'];
 
 function assertFileExists(filePath, label) {
   assert.ok(
@@ -39,11 +34,7 @@ function assertStoreShape(createRhinoStore, label) {
   assert.ok(store !== null, `${label}: store must not be null`);
 
   for (const key of EXPECTED_STORE_KEYS) {
-    assert.equal(
-      typeof store[key],
-      'function',
-      `${label}: store.${key} must be a function`,
-    );
+    assert.equal(typeof store[key], 'function', `${label}: store.${key} must be a function`);
   }
 
   assert.equal(
@@ -81,6 +72,31 @@ function assertDeclarationContents(filePath, label) {
     /\b(?:interface|type)\s+RhinoProviderProps\b/,
     `${label}: missing declaration for "RhinoProviderProps"`,
   );
+  assert.match(
+    content,
+    /\b(?:interface|type)\s+CreateRhinoStoreOptions\b/,
+    `${label}: missing declaration for "CreateRhinoStoreOptions"`,
+  );
+  assert.match(
+    content,
+    /\b(?:interface|type)\s+PersistConfig\b/,
+    `${label}: missing declaration for "PersistConfig"`,
+  );
+  assert.match(
+    content,
+    /\b(?:interface|type)\s+PersistEntry\b/,
+    `${label}: missing declaration for "PersistEntry"`,
+  );
+  assert.match(
+    content,
+    /\b(?:interface|type)\s+PersistKeyOptions\b/,
+    `${label}: missing declaration for "PersistKeyOptions"`,
+  );
+  assert.match(
+    content,
+    /\b(?:interface|type)\s+RhinoStorage\b/,
+    `${label}: missing declaration for "RhinoStorage"`,
+  );
 }
 
 function formatBytes(bytes) {
@@ -109,15 +125,45 @@ function runNodeNextTypeCheck() {
     );
 
     const consumerSource = `import createRhinoStoreDefault, { createRhinoStore } from 'react-rhino';
-import type { RhinoProviderProps, RhinoStore } from 'react-rhino';
+import type {
+  CreateRhinoStoreOptions,
+  PersistConfig,
+  PersistEntry,
+  PersistKeyOptions,
+  RhinoProviderProps,
+  RhinoStorage,
+  RhinoStore,
+} from 'react-rhino';
 
 interface DemoState {
   count: number;
   label: string;
 }
 
-const storeA: RhinoStore<DemoState> = createRhinoStore<DemoState>({ count: 0, label: 'ok' });
+const map = new Map<string, string>();
+const customStorage: RhinoStorage = {
+  getItem: (key) => map.get(key) ?? null,
+  setItem: (key, value) => {
+    map.set(key, value);
+  },
+};
+const labelEntry: PersistKeyOptions<string> = { key: 'customLabel' };
+const countEntry: PersistEntry<number> = true;
+const persistConfig: PersistConfig<DemoState> = {
+  count: countEntry,
+  label: labelEntry,
+};
+const options: CreateRhinoStoreOptions<DemoState> = {
+  persist: persistConfig,
+  storage: customStorage,
+};
+
+const storeA: RhinoStore<DemoState> = createRhinoStore<DemoState>({ count: 0, label: 'ok' }, options);
 const storeB = createRhinoStoreDefault({ active: true });
+const storeC = createRhinoStore(
+  { count: 0, label: 'ok' },
+  { persist: { count: true, label: { key: 'customLabel' } } },
+);
 
 const providerProps: RhinoProviderProps = { children: null };
 const count: number = storeA.useRhinoValue('count');
@@ -130,6 +176,7 @@ setLabel('done');
 
 void storeA.RhinoProvider;
 void storeB.RhinoProvider;
+void storeC.RhinoProvider;
 void providerProps;
 void count;
 void label;
@@ -158,11 +205,11 @@ void active;
         { cwd: tempDir, encoding: 'utf8', stdio: 'pipe' },
       );
     } catch (error) {
-      const stdout = error && typeof error === 'object' && 'stdout' in error ? String(error.stdout || '') : '';
-      const stderr = error && typeof error === 'object' && 'stderr' in error ? String(error.stderr || '') : '';
-      throw new Error(
-        `NodeNext TypeScript consumer check failed:\n${stdout}${stderr}`.trim(),
-      );
+      const stdout =
+        error && typeof error === 'object' && 'stdout' in error ? String(error.stdout || '') : '';
+      const stderr =
+        error && typeof error === 'object' && 'stderr' in error ? String(error.stderr || '') : '';
+      throw new Error(`NodeNext TypeScript consumer check failed:\n${stdout}${stderr}`.trim());
     }
   } finally {
     fs.rmSync(tempDir, { recursive: true, force: true });
@@ -183,11 +230,7 @@ async function main() {
     'function',
     'ESM: named export "createRhinoStore" must be a function',
   );
-  assert.equal(
-    typeof esmMod.default,
-    'function',
-    'ESM: default export must be a function',
-  );
+  assert.equal(typeof esmMod.default, 'function', 'ESM: default export must be a function');
   assert.strictEqual(
     esmMod.default,
     esmMod.createRhinoStore,
@@ -208,11 +251,7 @@ async function main() {
     'function',
     'CJS: named export "createRhinoStore" must be a function',
   );
-  assert.equal(
-    typeof cjsMod.default,
-    'function',
-    'CJS: default export must be a function',
-  );
+  assert.equal(typeof cjsMod.default, 'function', 'CJS: default export must be a function');
   assert.strictEqual(
     cjsMod.default,
     cjsMod.createRhinoStore,
@@ -254,12 +293,16 @@ async function main() {
     );
     const minzipped = zlib.gzipSync(minified, { level: 9 });
     console.log(
-      `  ${label}  raw: ${formatBytes(raw.length)}  |  gzip: ${formatBytes(gzipped.length)}  |  min: ${formatBytes(minified.length)}  |  minzip: ${formatBytes(minzipped.length)}`,
+      `  ${label}  raw: ${formatBytes(raw.length)}  |  gzip: ${formatBytes(
+        gzipped.length,
+      )}  |  min: ${formatBytes(minified.length)}  |  minzip: ${formatBytes(minzipped.length)}`,
     );
   }
 }
 
 main().catch((error) => {
-  console.error(`\nPackage smoke test failed: ${error instanceof Error ? error.message : String(error)}`);
+  console.error(
+    `\nPackage smoke test failed: ${error instanceof Error ? error.message : String(error)}`,
+  );
   process.exit(1);
 });

@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { useState } from 'react';
+import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -492,5 +493,115 @@ describe('createRhinoStore', () => {
   it('R-10: sets RhinoProvider.displayName to "RhinoProvider"', () => {
     const { RhinoProvider } = createRhinoStore({ count: 0 });
     expect(RhinoProvider.displayName).toBe('RhinoProvider');
+  });
+
+  it('RP-1: SPA zero-flash render displays pre-populated localStorage value on render #1', () => {
+    window.localStorage.clear();
+    window.localStorage.setItem('codeDarkMode', JSON.stringify(true));
+
+    const { RhinoProvider, useRhinoValue } = createRhinoStore(
+      { codeDarkMode: false },
+      { persist: { codeDarkMode: true } },
+    );
+
+    let renderCount = 0;
+
+    const Reader = () => {
+      renderCount += 1;
+      const codeDarkMode = useRhinoValue('codeDarkMode');
+      return <span data-testid='dark-mode'>{String(codeDarkMode)}</span>;
+    };
+
+    render(
+      <RhinoProvider>
+        <Reader />
+      </RhinoProvider>,
+    );
+
+    expect(renderCount).toBe(1);
+    expect(screen.getByTestId('dark-mode').textContent).toBe('true');
+
+    window.localStorage.clear();
+  });
+
+  it('RP-2: SSR renderToString outputs initialState and hydrateRoot syncs persisted value with 0 mismatch errors', () => {
+    window.localStorage.clear();
+    window.localStorage.setItem('theme', JSON.stringify('dark'));
+
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const ssrStore = createRhinoStore({ theme: 'light' }, { persist: { theme: true } });
+
+    const ThemeView = () => {
+      const theme = ssrStore.useRhinoValue('theme');
+      return <div data-testid='ssr-theme'>{theme}</div>;
+    };
+
+    const app = (
+      <ssrStore.RhinoProvider>
+        <ThemeView />
+      </ssrStore.RhinoProvider>
+    );
+
+    const html = renderToString(app);
+    expect(html).toContain('light');
+    expect(html).not.toContain('dark');
+
+    const container = document.createElement('div');
+    container.innerHTML = html;
+    document.body.appendChild(container);
+
+    let root: ReturnType<typeof hydrateRoot> | null = null;
+    try {
+      act(() => {
+        root = hydrateRoot(container, app);
+      });
+
+      expect(consoleErrorSpy).toHaveBeenCalledTimes(0);
+      expect(container.textContent).toBe('dark');
+    } finally {
+      if (root) {
+        act(() => {
+          root!.unmount();
+        });
+      }
+      container.remove();
+      window.localStorage.clear();
+    }
+  });
+
+  it('RP-3: mounting a fresh RhinoProvider reads updated storage without re-importing the module', () => {
+    window.localStorage.clear();
+    window.localStorage.setItem('lang', JSON.stringify('en'));
+
+    const { RhinoProvider, useRhinoValue } = createRhinoStore(
+      { lang: 'default' },
+      { persist: { lang: true } },
+    );
+
+    const LangView = () => {
+      const lang = useRhinoValue('lang');
+      return <span data-testid='lang'>{lang}</span>;
+    };
+
+    const first = render(
+      <RhinoProvider>
+        <LangView />
+      </RhinoProvider>,
+    );
+    expect(screen.getByTestId('lang').textContent).toBe('en');
+    first.unmount();
+
+    window.localStorage.setItem('lang', JSON.stringify('fr'));
+
+    const second = render(
+      <RhinoProvider>
+        <LangView />
+      </RhinoProvider>,
+    );
+    expect(screen.getByTestId('lang').textContent).toBe('fr');
+    second.unmount();
+
+    window.localStorage.clear();
   });
 });
