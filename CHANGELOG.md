@@ -6,9 +6,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-### Docs
-- Moved changelog updates, doc sync, and SemVer version bumping responsibilities into a **Pull Request Checklist** in `AGENTS.md`, and clarified that pure doc/test/DX PRs do not require a version bump.
-- Streamlined `.agents/skills/release/SKILL.md` to verify readiness, tag `master`, facilitate `npm publish` with clearer status communication and 2FA handling, and explicitly create the GitHub Release via `gh` only after the npm package is verified live.
 
 ## [3.1.0] - 2026-12-21
 ### Added
