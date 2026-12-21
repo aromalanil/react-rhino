@@ -1,6 +1,6 @@
 {
   "name": "react-rhino",
-  "version": "3.0.3",
+  "version": "3.1.0",
   "description": "A lightweight, deeply type-safe React global state manager with zero dependencies. Blazingly fast.",
   "type": "module",
   "main": "./dist/index.cjs",
