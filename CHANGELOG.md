@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-21
+### Added
+- **Opt-in Synchronous Persistence**: Added optional second parameter `options?: CreateRhinoStoreOptions<TStore>` to `createRhinoStore(initialState, options)` supporting selective per-key persistence (`true` shorthand or `PersistKeyOptions<T>` with `key`, `serialize`, `deserialize`, `validate`, `normalize`, and `shouldPersist`) and custom `RhinoStorage` adapters (`{ getItem, setItem }`; satisfied by `window.localStorage` default and `window.sessionStorage`). Omitted keys remain strictly in memory with zero storage access when persistence is not configured.
+- **SSR Hydration Safety**: Added `Store.getInitialState(key)` and passed it as `useSyncExternalStore`'s `getServerSnapshot` so SSR renders `initialState` with zero hydration mismatch warnings, then syncs to persisted client values. SPAs render hydrated values immediately on render #1 with no flash.
+- **Exported Types**: Re-exported `CreateRhinoStoreOptions` (from `src/lib/types.ts`), `PersistConfig`, `PersistEntry`, `PersistKeyOptions`, and `RhinoStorage` from the package entry point.
+
+### Docs
+- Expanded `README.md` with full API tables, lifecycle order, `sessionStorage` and custom `RhinoStorage` examples, custom codec example, and guarantees/edge cases.
+- Synced `docs/llms.txt`, `docs/llms-full.txt`, and `AGENTS.md` with `RhinoStorage`, updated types, and measured bundle size.
+
 ## [3.1.0] - 2026-12-21
 ### Added
 - **Exported TypeScript Types**: Exported `RhinoStore` and `RhinoProviderProps` from the package entry point.

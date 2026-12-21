@@ -2,7 +2,7 @@
 
 > A lightweight, deeply type-safe React global state manager with zero dependencies. Blazingly fast.
 
-React Rhino (v3, **753 bytes** minzipped ESM; `1.06 KB` gzipped unminified) provides a minimal, event-driven architecture using `useSyncExternalStore` for predictable and efficient global state management.
+React Rhino (v3.2, **1.14 KB** minzipped ESM; `1.67 KB` gzipped unminified) provides a minimal, event-driven architecture using `useSyncExternalStore` for predictable and efficient global state management.
 
 ## Compatibility & Packaging
 - **React**: Supports React 18 and 19 (`"react": "^18.0.0 || ^19.0.0"`).
@@ -78,9 +78,17 @@ export const { RhinoProvider, useRhinoState, useRhinoValue, useSetRhinoState } =
 
 ## API Reference
 
-### `createRhinoStore(initialState)`
+### `createRhinoStore(initialState, options?)`
 Creates a store and returns the `RhinoProvider` and hooks tailored to the provided state object.
 - **`initialState`**: A strict plain object representing the initial global state. Validation uses `Object.getPrototypeOf`, so class instances, `Date`, `Map`, `Set`, arrays, and primitives are rejected and throw an error.
+- **`options`** (optional):
+  - **`persist`**: Selective per-key persistence map (`PersistConfig<TStore>`). Each value is either `true` (persist under the property name with JSON) or a `PersistKeyOptions<T>` object (`key?`, `serialize?`, `deserialize?`, `validate?`, `normalize?`, `shouldPersist?`). Omit keys to keep them strictly in memory.
+  - **`storage`**: Optional synchronous storage adapter conforming to `RhinoStorage` (`{ getItem: (key: string) => string | null; setItem: (key: string, value: string) => void }`). Both `window.localStorage` (default) and `window.sessionStorage` share the Web Storage API and satisfy this interface out of the box; custom adapters do not need to implement `removeItem`, `clear`, `key`, or `length`. Never accessed when persistence is omitted or empty.
+
+Persistence & SSR Hydration:
+- SPAs hydrate opted-in keys synchronously in the `Store` constructor, so render #1 displays the persisted value with no flash.
+- SSR (`renderToString` / `hydrateRoot`) uses `initialState` as `useSyncExternalStore`'s `getServerSnapshot` to avoid hydration mismatch warnings, then syncs to persisted client values.
+- Missing keys, corrupt JSON, failed `validate`, or thrown `deserialize`/`normalize`/`shouldPersist`/`serialize`/`SecurityError`/`QuotaExceededError` fall back gracefully without crashing or leaving torn state. If `serialize` returns `undefined` (e.g. `JSON.stringify(undefined)`), `setItem` is skipped.
 
 Returns (`RhinoStore<TStore>`):
 - **`RhinoProvider`**: Context provider to wrap your application (`displayName` is set to `'RhinoProvider'` for React DevTools).
@@ -92,7 +100,20 @@ All returned hooks provide strict type inference based on the `initialState` obj
 
 ### Exported TypeScript Types
 ```tsx
-import createRhinoStore, { type RhinoStore, type RhinoProviderProps } from 'react-rhino';
+import createRhinoStore, {
+  type CreateRhinoStoreOptions,
+  type PersistConfig,
+  type PersistEntry,
+  type PersistKeyOptions,
+  type RhinoProviderProps,
+  type RhinoStorage,
+  type RhinoStore,
+} from 'react-rhino';
 ```
 - **`RhinoStore<TStore>`**: Interface describing the object returned by `createRhinoStore`.
 - **`RhinoProviderProps`**: Props interface for `RhinoProvider` (`{ children: React.ReactNode }`).
+- **`CreateRhinoStoreOptions<TStore>`**: Options object for `createRhinoStore` (`{ persist?, storage? }`).
+- **`PersistConfig<TStore>`**: Selective per-key persistence map.
+- **`PersistEntry<T>`**: `true | PersistKeyOptions<T>`.
+- **`PersistKeyOptions<T>`**: Per-key persistence hooks (`key`, `serialize`, `deserialize`, `validate`, `normalize`, `shouldPersist`).
+- **`RhinoStorage`**: Minimal synchronous storage contract (`getItem`, `setItem`) satisfied by `localStorage`, `sessionStorage`, and custom adapters.

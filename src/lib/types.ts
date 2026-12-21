@@ -1,5 +1,19 @@
 import * as React from 'react';
+import { PersistConfig, RhinoStorage } from './persistence';
 import { RhinoProviderProps } from './RhinoProvider';
+
+/**
+ * Optional configuration object accepted as the second argument to `createRhinoStore`.
+ */
+export interface CreateRhinoStoreOptions<TStore extends Record<string, any>> {
+  /** Selective per-key persistence map. Omit keys (or the option) to keep them strictly in memory. */
+  persist?: PersistConfig<TStore>;
+  /**
+   * Synchronous storage adapter implementing `getItem` and `setItem`.
+   * Both `window.localStorage` (default) and `window.sessionStorage` satisfy this contract.
+   */
+  storage?: RhinoStorage;
+}
 
 export interface RhinoStore<TStore extends Record<string, any>> {
   /**

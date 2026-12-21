@@ -2,7 +2,15 @@ import type * as React from 'react';
 import { expectTypeOf } from 'vitest';
 
 import createRhinoStoreDefault, { createRhinoStore } from '../index';
-import type { RhinoProviderProps, RhinoStore } from '../index';
+import type {
+  CreateRhinoStoreOptions,
+  PersistConfig,
+  PersistEntry,
+  PersistKeyOptions,
+  RhinoProviderProps,
+  RhinoStorage,
+  RhinoStore,
+} from '../index';
 
 interface AppState {
   count: number;
@@ -96,5 +104,132 @@ function testInvalidUsage() {
   createRhinoStore('invalid');
 }
 
+// T-P1: persist syntax, key inference, and invalid persist config rejection
+interface EditorState {
+  codeDarkMode: boolean;
+  fontSize: number;
+  workspace: string;
+}
+
+const editorInitialState: EditorState = {
+  codeDarkMode: false,
+  fontSize: 14,
+  workspace: 'main',
+};
+
+function testPersistTypes() {
+  // Valid: true shorthand and options object
+  createRhinoStore(editorInitialState, {
+    persist: {
+      codeDarkMode: true,
+      fontSize: {
+        key: 'editor.fontSize',
+        serialize: (value) => {
+          expectTypeOf(value).toEqualTypeOf<number>();
+          return String(value);
+        },
+        deserialize: (raw) => Number(raw),
+        validate: (value) => typeof value === 'number' && !Number.isNaN(value),
+        normalize: (value) => Number(value),
+        shouldPersist: (value) => {
+          expectTypeOf(value).toEqualTypeOf<number>();
+          return value >= 8;
+        },
+      },
+    },
+  });
+
+  createRhinoStore(editorInitialState, {
+    persist: {
+      codeDarkMode: {
+        shouldPersist: (value) => {
+          expectTypeOf(value).toEqualTypeOf<boolean>();
+          return value;
+        },
+        serialize: (value) => {
+          expectTypeOf(value).toEqualTypeOf<boolean>();
+          return JSON.stringify(value);
+        },
+      },
+    },
+  });
+
+  // Invalid: string shorthand must fail
+  createRhinoStore(editorInitialState, {
+    persist: {
+      // @ts-expect-error string shorthand is disallowed
+      codeDarkMode: 'codeDarkMode',
+    },
+  });
+
+  // Invalid: false must fail
+  createRhinoStore(editorInitialState, {
+    persist: {
+      // @ts-expect-error boolean false is disallowed
+      codeDarkMode: false,
+    },
+  });
+
+  // Invalid: unknown key must fail
+  createRhinoStore(editorInitialState, {
+    persist: {
+      // @ts-expect-error unknown key is disallowed
+      nonExistent: true,
+    },
+  });
+}
+
+// T-P2: Exported persistence types match expected shapes
+function testExportedPersistenceTypes() {
+  expectTypeOf<PersistKeyOptions<number>>().toMatchTypeOf<{
+    key?: string;
+    serialize?: (value: number) => string;
+    deserialize?: (raw: string) => unknown;
+    validate?: (value: unknown) => boolean;
+    normalize?: (value: unknown) => number;
+    shouldPersist?: (value: number) => boolean;
+  }>();
+
+  expectTypeOf<PersistEntry<boolean>>().toEqualTypeOf<true | PersistKeyOptions<boolean>>();
+
+  expectTypeOf<PersistConfig<EditorState>>().toEqualTypeOf<{
+    codeDarkMode?: PersistEntry<boolean>;
+    fontSize?: PersistEntry<number>;
+    workspace?: PersistEntry<string>;
+  }>();
+
+  expectTypeOf<RhinoStorage>().toEqualTypeOf<{
+    getItem: (key: string) => string | null;
+    setItem: (key: string, value: string) => void;
+  }>();
+
+  expectTypeOf<CreateRhinoStoreOptions<EditorState>>().toEqualTypeOf<{
+    persist?: PersistConfig<EditorState>;
+    storage?: RhinoStorage;
+  }>();
+
+  // Both Web Storage (localStorage/sessionStorage) and minimal adapters satisfy RhinoStorage
+  const minimalStorage: RhinoStorage = {
+    getItem: () => null,
+    setItem: () => {},
+  };
+  createRhinoStore(editorInitialState, {
+    persist: { codeDarkMode: true },
+    storage: minimalStorage,
+  });
+  createRhinoStore(editorInitialState, {
+    persist: { codeDarkMode: true },
+    storage: window.sessionStorage,
+  });
+  createRhinoStore(editorInitialState, {
+    persist: { codeDarkMode: true },
+    storage: window.localStorage,
+  });
+  // @ts-expect-error custom storage missing setItem must fail
+  createRhinoStore(editorInitialState, { storage: { getItem: () => null } });
+}
+
 void testValidUsage;
 void testInvalidUsage;
+void testPersistTypes;
+void testExportedPersistenceTypes;

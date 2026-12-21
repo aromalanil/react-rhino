@@ -155,7 +155,7 @@ describe('Store', () => {
     expect(store.getState('fn')(5)).toBe(10);
     expect(listener).toHaveBeenCalledTimes(1);
 
-    store.setState('fn', (prev) => (x) => prev(x) + 3);
+    store.setState('fn', (prev: (x: number) => number) => (x: number) => prev(x) + 3);
     expect(store.getState('fn')(5)).toBe(13);
     expect(listener).toHaveBeenCalledTimes(2);
   });
