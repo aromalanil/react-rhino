@@ -1,52 +1,40 @@
 ---
 name: release
-description: Step-by-step release runbook for cutting, verifying, tagging, publishing to npm, and creating a GitHub Release for react-rhino with mandatory confirmation gates.
+description: Smooth step-by-step release runbook for verifying readiness, tagging master, facilitating npm publish (with 2FA), and creating the GitHub Release for react-rhino.
 ---
 
 # React Rhino Release Runbook
 
-Follow these steps strictly in order when preparing or publishing a `react-rhino` release.
+Follow these steps in order to publish a `react-rhino` release smoothly.
 
-## 0. Prerequisite — Release Only from `master`
-Never cut a release, tag a version, publish to npm, or create a GitHub Release from an unmerged feature branch. All changes for the release **must already be merged into the default branch (`master`)** first.
+> **Scope**: Version bumps, `CHANGELOG.md` (`## [X.Y.Z] - YYYY-MM-DD`), and doc sync are handled by the PRs that introduce changes (see `AGENTS.md`). This skill verifies readiness, tags `master`, facilitates `npm publish` (including 2FA), and creates the GitHub Release.
+
+> **Communication Rule**: Always narrate clearly what you are doing right now, what just succeeded or failed, and what comes next — especially around the confirmation step and 2FA.
+
+## 1. Verify Readiness on `master`
+Tell the user you are checking `master`, the target version, changelog, docs, and npm auth status:
 
 ```bash
 git checkout master
 git pull --ff-only origin master
 git status
-```
-Confirm the working tree is clean and `HEAD` matches `origin/master`. (Releasing strictly from `master` ensures git tags, npm tarballs, GitHub Releases, and default-branch history always stay aligned and reproducible.)
-
-If changes are still on a feature branch, open a PR to `master` and merge it first (using a **regular merge or rebase merge**, not squash, when preserving multi-commit history).
-
-## 1. Inspect changes since the last tag
-```bash
 git describe --tags --abbrev=0
 git log <last-tag>..HEAD --oneline
+node -p "require('./package.json').version"
+npm whoami
 ```
-Review every commit to determine the appropriate SemVer bump (`patch`, `minor`, or `major`) and collect user-facing changes.
 
-## 2. Draft `CHANGELOG.md`
-Feature PRs add user-facing entries under a generic `## [Unreleased]` section at the top of `CHANGELOG.md` using [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) categories (`Added`, `Changed`, `Fixed`, `Docs`, `Packaging`, etc.).
-Review `## [Unreleased]` against `git log <last-tag>..HEAD --oneline` so nothing is missing or inaccurate. (Do not lock in a version number inside feature PRs.)
+Confirm:
+- Working tree is clean and `HEAD` matches `origin/master` (`master` is branch-protected against direct pushes).
+- `package.json` (and `package-lock.json`) is already bumped to `X.Y.Z`, newer than `<last-tag>`.
+- `CHANGELOG.md` has a `## [X.Y.Z] - YYYY-MM-DD` section matching the user-facing commits since `<last-tag>`.
+- `README.md`, `docs/llms.txt`, and `docs/llms-full.txt` match the release (peer deps, exported types, Next.js `'use client'` note, full GitHub URLs, bundle sizes).
 
-## 3. Sync docs
-Update documentation to match the release:
-- `README.md`
-- `docs/llms.txt`
-- `docs/llms-full.txt`
+If the version isn't bumped or `CHANGELOG.md`/docs are stale, **STOP** and report what needs a PR first. (Do not bump versions or rewrite docs directly on `master`.)
 
-Ensure the following stay accurate:
-- Supported React peer dependency versions (`^18.0.0 || ^19.0.0`)
-- Exported API & TypeScript types (`RhinoStore`, `RhinoProviderProps`)
-- Next.js App Router `'use client'` guidance
-- Full GitHub URLs (not relative links) for repo-only files such as `MIGRATION_V3.md` and `README-v2.md`
-- Exact measured gzipped bundle size reported by `npm run test:pkg` (plus minzipped consumer size if updated)
+## 2. Run the Verification Gate
+Tell the user you are running the verification gate, then run every check:
 
-*(If steps 2–3 require edits, land them via a PR merged into `master` before bumping/tagging, or include them in the final release bump commit after Confirmation Gate 1.)*
-
-## 4. Run the full verification gate
-Run every check and fix any failures before proceeding:
 ```bash
 npm run lint
 npm run build
@@ -56,48 +44,63 @@ npm run test:pkg
 npm pack --dry-run
 cd example && npm run build && npm run lint
 ```
-Verify from `npm pack --dry-run` that the tarball contains **only**:
-- `package.json`
-- `README.md`
-- `LICENSE`
-- `CHANGELOG.md`
-- `dist/**`
+*(In sandboxed environments where `prepare`/`husky` or `~/.npm/_cacache` cannot be written, inspect the tarball with `npm pack --dry-run --ignore-scripts --cache /tmp/npm-cache`.)*
 
-No source files, tests, scripts, dotfiles, or `example/` files may leak into the tarball.
+Verify `npm pack --dry-run` contains **only** `package.json`, `README.md`, `LICENSE`, `CHANGELOG.md`, and `dist/**`. If any check fails, stop and report it.
 
-## 5. Confirmation Gate 1 — Version, Commit & Tag
-STOP and present to the user:
-1. Confirmation that `master` is clean and up to date with `origin/master`.
-2. Proposed version bump (`patch` / `minor` / `major`) and target version `vX.Y.Z`.
-3. Draft `CHANGELOG.md` entry.
-4. Summary of verification gate results (lint, build, test, smoke test, bundle size, tarball contents, example app).
+## 3. Single Confirmation Before Publishing
+Show one concise summary covering:
+1. `master` commit SHA (clean & synced with `origin/master`) and commits since `<last-tag>`.
+2. Target version `vX.Y.Z`, its `CHANGELOG.md` notes, and npm auth status (logged in as `<user>` or login needed).
+3. Verification gate results (lint, build, tests, type tests, smoke test, exact bundle sizes, tarball contents, example app).
+4. The exact release sequence that will run next: **tag `vX.Y.Z` → `npm publish` (with 2FA if prompted) → GitHub Release**.
 
-**Do NOT bump `package.json`, commit, tag, or push until the user explicitly confirms.**
+Ask once for confirmation. Once confirmed, run Steps 4–6 straight through without stopping for another gate (only pause if npm requires login or 2FA).
 
-## 6. Finalize version, commit & tag (after Confirmation Gate 1)
-1. Rename `## [Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD` with the release date (and optionally add a fresh empty `## [Unreleased]` heading above it).
-2. Bump version and create commit + tag on `master` (e.g. `npm version <patch|minor|major>`, or update `package.json` / `package-lock.json`, commit, and create annotated/lightweight tag `vX.Y.Z`).
-   - If `master` is branch-protected against direct pushes, open a small `chore(release): vX.Y.Z` PR containing only `CHANGELOG.md`, `package.json`, and `package-lock.json`, merge it into `master`, pull `master`, and tag `vX.Y.Z` on the merge commit.
-3. Push `master` and tag `vX.Y.Z` only if the user explicitly approved pushing:
-   ```bash
-   git push origin master --follow-tags
-   ```
+## 4. Tag `master` & Push the Tag
+Tell the user you are tagging `master` and pushing only the tag:
 
-## 7. Confirmation Gate 2 — Publish to npm & Create GitHub Release
-STOP and ask the user for explicit confirmation to publish `react-rhino@X.Y.Z` to npm and create the GitHub Release at https://github.com/aromalanil/react-rhino/releases.
+```bash
+git tag -a vX.Y.Z -m "vX.Y.Z"
+git push origin vX.Y.Z
+git rev-parse HEAD vX.Y.Z^{commit}
+```
+Verify `HEAD` and `vX.Y.Z^{commit}` match.
 
-**Do NOT run `npm publish` or `gh release create` until the user explicitly confirms.**
-
-After confirmation:
-1. Publish to npm:
+## 5. Facilitate `npm publish` (with 2FA)
+1. **If `npm whoami` failed (`E401`)**, tell the user their npm session is missing/expired and facilitate login (start `npm login` if an interactive web URL flow is supported, otherwise give the exact command and wait). Never ask for passwords or OTP codes in chat.
+2. Tell the user you are publishing `react-rhino@X.Y.Z` to npm (`prepublishOnly` automatically runs `npm run build`):
    ```bash
    npm publish
    ```
-2. Create the GitHub Release using the matching `CHANGELOG.md` section as release notes (update an existing release with `gh release edit` if one already exists for the tag):
+   *(Pass `--cache /tmp/npm-cache` if a root-owned `~/.npm/_cacache` error occurs.)*
+3. **If 2FA is required**:
+   - **Web/passkey URL printed**: share the exact URL immediately, tell the user you are waiting for them to approve 2FA in their browser, and let the command finish once completed.
+   - **`E403` requiring interactive OTP/passkey**: explain clearly why it paused, provide the exact command (`npm publish` or `npm publish --cache /tmp/npm-cache`) to complete 2FA, note that you are **holding off on the GitHub Release until npm confirms `X.Y.Z` is live**, and ask them to reply once done.
+   - Never ask the user to paste credentials or OTP codes into chat.
+4. **Verify npm before creating the GitHub Release**:
    ```bash
-   gh release create vX.Y.Z --title "vX.Y.Z" --notes "<changelog-section>"
+   npm view react-rhino@X.Y.Z version
    ```
-   (Or pass `--notes-file <file>` to avoid shell-escaping issues.)
-3. Verify:
-   - Published package metadata and README rendering on npmjs.com.
-   - New release entry and notes at https://github.com/aromalanil/react-rhino/releases.
+   Do **NOT** move to Step 6 until `npm view` returns `X.Y.Z`.
+
+## 6. Create the GitHub Release (Strictly After npm Publish)
+> **Important**: Pushing a git tag does **NOT** create a GitHub Release automatically in this repo (`.github/workflows/` only runs CI).
+
+1. Tell the user you are creating the GitHub Release for `vX.Y.Z`.
+2. Write the `## [X.Y.Z]` section from `CHANGELOG.md` to a temp file (avoids shell-escaping issues).
+3. Create the release (or update it with `gh release edit` if it already exists):
+   ```bash
+   gh release create vX.Y.Z --title "vX.Y.Z" --notes-file <notes-file>
+   ```
+4. Verify it is live and marked **Latest**:
+   ```bash
+   gh release list --limit 3
+   gh release view vX.Y.Z
+   ```
+
+## 7. Summary
+Report:
+- Git tag `vX.Y.Z` and `master` commit SHA
+- Published npm package (`https://www.npmjs.com/package/react-rhino` at `X.Y.Z`)
+- GitHub Release (`https://github.com/aromalanil/react-rhino/releases/tag/vX.Y.Z`)
