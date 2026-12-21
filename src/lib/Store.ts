@@ -40,7 +40,13 @@ export class Store<TState extends Record<string, any>> {
     this.listeners.get(key)!.add(listener);
 
     return () => {
-      this.listeners.get(key)?.delete(listener);
+      const listeners = this.listeners.get(key);
+      if (listeners) {
+        listeners.delete(listener);
+        if (listeners.size === 0) {
+          this.listeners.delete(key);
+        }
+      }
     };
   }
 }

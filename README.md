@@ -3,7 +3,7 @@
   <p><strong>A simple, blazingly fast, and deeply type-safe global state manager for React.</strong></p>
 
   [![NPM Version](https://img.shields.io/npm/v/react-rhino?style=flat-square&color=blue)](https://www.npmjs.com/package/react-rhino)
-  ![ESLint Check](https://github.com/aromalanil/react-rhino/workflows/ESLint-Check/badge.svg?style=flat-square)
+  ![CI](https://github.com/aromalanil/react-rhino/actions/workflows/eslintcheck.yml/badge.svg?style=flat-square)
   [![Bundle Size](https://img.shields.io/bundlephobia/minzip/react-rhino?style=flat-square&label=size)](https://bundlephobia.com/result?p=react-rhino)
   [![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](https://github.com/aromalanil/react-rhino/blob/master/LICENSE)
 
@@ -12,14 +12,15 @@
 
 ---
 
-> **Note**: This is the documentation for **v3**. Upgrading from v2? Check out the [v3 Migration Guide](./MIGRATION_V3.md). For older docs, see [README-v2.md](./README-v2.md).
+> **Note**: This is the documentation for **v3**. Upgrading from v2? Check out the [v3 Migration Guide](https://github.com/aromalanil/react-rhino/blob/master/MIGRATION_V3.md). For older docs, see [README-v2.md](https://github.com/aromalanil/react-rhino/blob/master/README-v2.md).
 
 ## 🤔 What React Rhino is (and what it isn't)
 
 We built Rhino because we were tired of boilerplate-heavy setups just to share a string or a boolean across two components. 
 
 ### What it IS:
-- **Featherweight & Zero Dependencies**: With a minified + gzipped size of just **~860 bytes**, React Rhino practically disappears into your bundle. No external dependencies. Just pure React goodness.
+- **Featherweight & Zero Dependencies**: With a minified + gzipped size of just **753 bytes** (ESM; shipped unminified at `1.06 KB` gzipped for readable `node_modules`), React Rhino practically disappears into your bundle. No external dependencies. Just pure React goodness.
+- **React 18 & 19 Ready**: Supports `"react": "^18.0.0 || ^19.0.0"` out of the box with dual ESM/CJS builds and tree-shaking (`"sideEffects": false`).
 - **Blazingly Fast**: Powered by an event-driven `useSyncExternalStore` architecture. Components *only* re-render if the exact state key they are subscribed to changes. No more unnecessary re-renders. No more "Provider Hell".
 - **Type-Safe by Default**: Thanks to the `createRhinoStore` factory, you get 100% perfect type inference and autocompletion out-of-the-box. No manual interface definitions required.
 - **Familiar**: The syntax is identical to React's native `useState`. If you know React, you already know Rhino.
@@ -127,6 +128,32 @@ Returns only the state value. Use this if your component only needs to read the 
 
 ### `useSetRhinoState(key)`
 Returns only the setter function. **Pro-tip**: Use this if your component only updates the state without reading it. It guarantees the component will **not** re-render when the state changes!
+
+## 🔷 TypeScript Types
+
+React Rhino exports the following TypeScript types for typing helpers, wrappers, or custom abstractions:
+
+- `RhinoStore<TStore>` — Return type of `createRhinoStore(initialState)`, containing `RhinoProvider`, `useRhinoState`, `useRhinoValue`, and `useSetRhinoState`.
+- `RhinoProviderProps` — Props interface for the generated `RhinoProvider` component (`{ children: React.ReactNode }`).
+
+```tsx
+import createRhinoStore, { type RhinoStore, type RhinoProviderProps } from 'react-rhino';
+```
+
+## ⚡ Next.js App Router
+
+In the Next.js App Router, add `'use client'` at the top of your `store.ts` file because `createRhinoStore()` calls `createContext` at module top level:
+
+```tsx
+'use client';
+
+import createRhinoStore from 'react-rhino';
+
+export const { RhinoProvider, useRhinoState, useRhinoValue, useSetRhinoState } = createRhinoStore({
+  darkMode: true,
+  count: 0,
+});
+```
 
 ---
 
