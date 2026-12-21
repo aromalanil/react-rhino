@@ -46,9 +46,20 @@ cd example && npm run build && npm run lint  # Verify example app
 - **Formatting (Prettier)**: Single quotes (`singleQuote: true`, `jsxSingleQuote: true`), trailing commas (`trailingComma: "all"`), 2 spaces, `printWidth: 100`, `semi: true`, `arrowParens: "always"`, LF line endings (`endOfLine: "lf"`).
 - **Linting**: ESLint 9 migration is intentionally deferred to a separate PR; keep existing ESLint 7 / Airbnb config working.
 
+## Pull Request Checklist
+Before opening or merging any PR to `master`, the agent authoring the PR is responsible for:
+- **Changelog (`CHANGELOG.md`)**: Add concise user-facing entries under `## [Unreleased]` using [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) categories (`Added`, `Changed`, `Fixed`, `Docs`, `Packaging`, etc.).
+- **Sync docs**: Keep `README.md`, `docs/llms.txt`, and `docs/llms-full.txt` accurate whenever behavior, exports, peer deps, or bundle size change:
+  - Supported React peer dependency versions (`^18.0.0 || ^19.0.0`)
+  - Exported API & TypeScript types (`RhinoStore`, `RhinoProviderProps`)
+  - Next.js App Router `'use client'` guidance
+  - Full GitHub URLs (not relative links) for repo-only files such as `MIGRATION_V3.md` and `README-v2.md`
+  - Exact measured gzipped bundle size reported by `npm run test:pkg` (plus minzipped consumer size if changed)
+- **Package version (`package.json` & `package-lock.json`)**: For user-facing/releasable changes, bump `version` per SemVer (`patch`, `minor`, or `major`) in `package.json` and `package-lock.json` (and update the `CHANGELOG.md` heading when preparing a release PR). Pure doc, test, or DX changes do **not** require a version bump.
+
 ## Hard Rules
 - **Zero runtime dependencies**: Never add entries to `dependencies` in `package.json`.
 - **No unapproved git or publish actions**: Never run `git commit`, `git tag`, `git push`, open PRs, or run `npm publish` without explicit user confirmation.
 
 ## Releases
-For cutting and publishing a release, read and follow [`.agents/skills/release/SKILL.md`](./.agents/skills/release/SKILL.md).
+Changelog, doc sync, and version bumps belong in PRs (see **Pull Request Checklist** above). To verify readiness, tag `master`, facilitate `npm publish` (including 2FA), and create the GitHub Release, read and follow [`.agents/skills/release/SKILL.md`](./.agents/skills/release/SKILL.md).
